@@ -3,21 +3,21 @@
 #include<errno.h>
 
 char prompt[50] = "msh> ";
-char *external_cmds[200];
+char *external_cmds[200];  
 char *argv[50];
 int pid;
 int last_status; 
 int main()
 {
     system("clear");
-    char input_string[50];
+    char input_string[INPUT_SIZE];
     scan_input(prompt, input_string);
 }
 
 void scan_input(char *prompt, char * input_string)
 {
     signal(SIGINT, signal_handler);
-    signal(SIGTSTP, SIG_IGN);
+    signal(SIGTSTP, signal_handler);
     extract_external_commands(external_cmds);
     while(1)
     {
@@ -39,7 +39,13 @@ void scan_input(char *prompt, char * input_string)
             continue;
         
         int ret = check_command_type(command);
-        if(ret == BUILTIN)
+
+        /* 1. a built-in with a pipe is run as external */
+        if (ret == BUILTIN && strstr(input_string, " | ") != NULL)
+            ret = EXTERNAL;
+
+        /* 2. then choose how to run it */
+        if (ret == BUILTIN)
         {
             execute_internal_commands(input_string);
         }
@@ -49,7 +55,7 @@ void scan_input(char *prompt, char * input_string)
             s_read(input_string, argv);
             // step - 2: check pipe is present or not (using strcmp)
             int status;
-            int pid = fork();
+            pid = fork();
             if(pid < 0)
             {
                 perror("fork");
@@ -57,18 +63,25 @@ void scan_input(char *prompt, char * input_string)
             else if(pid == 0)
             {
                 signal(SIGINT, SIG_DFL);
-                execvp(argv[0], argv);
-                perror(argv[0]);  
-                _exit(127);  
+                signal(SIGTSTP, SIG_DFL);
+                execute_n_pipe(argv); 
             }
             else
             {
                 //parent 
-                waitpid(pid, &status, 0);
+                waitpid(pid, &status, WUNTRACED);
                 if(WIFEXITED(status))
                     last_status = WEXITSTATUS(status);
                 else if(WIFSIGNALED(status))
+                {
                     last_status = 128 + WTERMSIG(status);
+                    printf("\n");
+                }
+                else if(WIFSTOPPED(status))
+                {
+                    last_status = 128 + WSTOPSIG(status);
+                    printf("\nStopped, pid = %d\n",pid);
+                }
             }
             pid = 0;    
             }

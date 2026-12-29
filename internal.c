@@ -79,13 +79,6 @@ void execute_internal_commands(char *input_string)
             printf("\n");
             last_status = 0;
         }
-        
-        //if echo $SHELL
-            getenv("SHELL");
-        // if echo $?
-            //print the last completed child exit status
-        // if echo $$
-            //use getpid() & print the pid
     }
 
     //jobs:

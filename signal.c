@@ -6,9 +6,8 @@ void signal_handler(int signum)
     // if child is not present
     if(pid == 0)
     {
-        printf("\n");
-        printf("%s", prompt);
-        fflush(stdout);
+        write(STDOUT_FILENO, "\n", 1);
+        write(STDOUT_FILENO, prompt, strlen(prompt));
     }
     else
     {

@@ -37,6 +37,7 @@ void echo(char *input_string, int status);
 void execute_internal_commands(char *input_string);
 void signal_handler(int sig_num);
 void extract_external_commands(char **external_commands);
+void execute_n_pipe(char **argv);
 
 #define INPUT_SIZE  1024
 
