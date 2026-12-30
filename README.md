@@ -1,4 +1,4 @@
-# Minishell (msh) - in progress
+# Minishell (msh)
 A Linux shell written in C.
 
 ## Done
