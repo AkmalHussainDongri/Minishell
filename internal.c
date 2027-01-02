@@ -50,6 +50,28 @@ void execute_internal_commands(char *input_string)
         }
     }
 
+    else if(strcmp(args[0], "jobs") == 0)
+    {
+        list_jobs();
+        last_status = 0;
+    }
+    
+    else if(strcmp(args[0], "fg") == 0)
+    {
+        if(args[1] != NULL)
+            foreground_job(atoi(args[1]));
+        else
+            foreground_job(0);
+    }
+
+    else if(strcmp(args[0], "bg") == 0)
+    {
+        if(args[1] != NULL)
+            background_job(atoi(args[1]));
+        else
+            background_job(0);
+    }
+
     else if(strcmp(args[0], "echo") == 0)
     {
         for(int i = 1; args[i] != NULL; i++)
@@ -80,24 +102,5 @@ void execute_internal_commands(char *input_string)
             last_status = 0;
         }
     }
-
-    //jobs:
-    //call print_list(head); 
-
-    //fg: foreground process
-    //kill(pid, SIGCONT); -> to execute the process in forground
-    // waitpid(pid, NULL, WUNTRACED); -> to wait for the process to complete
-
-
-    //bg: background process
-    //1. register the signal handler for SIGCHLD
-    // 2. write the signal handler
-    // void sigchld_handler(int signum)
-    // if(signum == SIGCINT || signum == SIGTSTP)
-    // {  ....  }
-    // if(signum == SIGCHLD)
-    // waitpid
-    // delete_at_first
-
 
 }

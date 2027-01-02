@@ -4,7 +4,7 @@ extern char *external_cmds[200];
 
 int check_command_type(char *command)
 {
-    char *builtins[] = {"echo", "cd", "pwd", "exit", NULL};
+    char *builtins[] = {"echo", "cd", "pwd", "exit", "jobs", "fg", "bg", NULL};
 
     for(int i = 0; builtins[i] != NULL; i++)
     {

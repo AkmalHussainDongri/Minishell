@@ -47,4 +47,16 @@ extern int last_status;
 
 int s_read(char *input_string, char **argv);
 
+//job_control
+void add_job(int child, const char *command, int stopped);
+void remove_job(int child);
+void list_jobs(void);
+
+void allow_sigchld(int allow);
+void init_job_control(void);
+void cleanup_jobs(void);
+
+void wait_foreground(int child, const char *command);
+void foreground_job(int child);
+void background_job(int child);
 #endif

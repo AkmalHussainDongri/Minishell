@@ -14,17 +14,36 @@ int main()
     scan_input(prompt, input_string);
 }
 
+int check_background(char *line)
+{
+    int i = strlen(line) - 1;
+
+    while (i >= 0 && line[i] == ' ')    /* skip trailing spaces */
+        i--;
+
+    if (i < 0 || line[i] != '&')        /* not a background command */
+        return 0;
+
+    line[i] = '\0';                     /* remove the & */
+    return 1;
+}
+
 void scan_input(char *prompt, char * input_string)
 {
     signal(SIGINT, signal_handler);
     signal(SIGTSTP, signal_handler);
     extract_external_commands(external_cmds);
+    init_job_control();
     while(1)
     {
+        cleanup_jobs();
         printf("%s", prompt);
         fflush(stdout);
 
-        if(fgets(input_string, INPUT_SIZE, stdin) == NULL)
+        allow_sigchld(1);
+        char *line = fgets(input_string, INPUT_SIZE, stdin);
+        allow_sigchld(0);
+        if (line == NULL)
             break;
         input_string[strcspn(input_string, "\n")] = '\0';
         // check whether i/p string is PS1 or not
@@ -34,6 +53,7 @@ void scan_input(char *prompt, char * input_string)
             continue;
         }
         
+        int background = check_background(input_string);
         char *command = get_command(input_string);
         if(command[0] == '\0')
             continue;
@@ -41,7 +61,7 @@ void scan_input(char *prompt, char * input_string)
         int ret = check_command_type(command);
 
         /* 1. a built-in with a pipe is run as external */
-        if (ret == BUILTIN && strstr(input_string, " | ") != NULL)
+        if (ret == BUILTIN &&(background || strstr(input_string, " | ") != NULL))
             ret = EXTERNAL;
 
         /* 2. then choose how to run it */
@@ -51,40 +71,44 @@ void scan_input(char *prompt, char * input_string)
         }
         else if(ret == EXTERNAL)
         {
+            char full_command[INPUT_SIZE];
+            strcpy(full_command, input_string);            
             //step - 1: covert i/p string 1D array into 1D to 2D
             s_read(input_string, argv);
+            fflush(stdout);
             // step - 2: check pipe is present or not (using strcmp)
-            int status;
-            pid = fork();
-            if(pid < 0)
+            int child = fork();
+            if(child < 0)
             {
                 perror("fork");
             }
-            else if(pid == 0)
+            else if(child == 0)
             {
+                setpgid(0, 0);
+                if(!background)
+                    tcsetpgrp(STDIN_FILENO, getpid()); 
                 signal(SIGINT, SIG_DFL);
                 signal(SIGTSTP, SIG_DFL);
+                signal(SIGTTOU, SIG_DFL);
+                signal(SIGCHLD, SIG_DFL);
+                allow_sigchld(1);
                 execute_n_pipe(argv); 
             }
-            else
+            else                                   /* parent */
             {
-                //parent 
-                waitpid(pid, &status, WUNTRACED);
-                if(WIFEXITED(status))
-                    last_status = WEXITSTATUS(status);
-                else if(WIFSIGNALED(status))
+                setpgid(child, child);
+                if (background)
                 {
-                    last_status = 128 + WTERMSIG(status);
-                    printf("\n");
+                    add_job(child, full_command, 0);
+                    printf("[%d] running in background\n", child);
+                    last_status = 0;
                 }
-                else if(WIFSTOPPED(status))
+                else
                 {
-                    last_status = 128 + WSTOPSIG(status);
-                    printf("\nStopped, pid = %d\n",pid);
+                    wait_foreground(child, full_command);
                 }
             }
-            pid = 0;    
-            }
+        }
             else 
             {
                 //print error

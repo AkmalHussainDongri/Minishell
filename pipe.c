@@ -31,7 +31,7 @@ void execute_n_pipe(char **argv)            // It runs inside the child so it ne
             _exit(1);
         }
 
-        if(child == 0)                  // It is used for writing into the file
+        if(child == 0)                                      // It is used for writing into the file
         {
             close(fd[0]);
             dup2(fd[1], STDOUT_FILENO);
@@ -40,7 +40,7 @@ void execute_n_pipe(char **argv)            // It runs inside the child so it ne
             perror(argv[start]);
             _exit(127);
         }
-        else                            // It is used for reading into the file
+        else                                                // It is used for reading into the file
         {
             close(fd[1]);
             dup2(fd[0], STDIN_FILENO);
